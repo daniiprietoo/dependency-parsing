@@ -76,7 +76,56 @@ class State(object):
 
 
         return stack + buffer + arcs
-    
+
+
+class FeatureExtractor:
+    """
+    Helper class to extract features from a parsing state.
+    """
+    def __init__(self, n_stack=3, n_buffer=3):
+        self.n_stack_feats = n_stack
+        self.n_buffer_feats = n_buffer
+
+        self.n_word_feats = n_stack + n_buffer
+        self.n_pos_feats = n_stack + n_buffer
+
+        self.total_feats = self.n_word_feats + self.n_pos_feats
+
+    def extract_features(self, state: State):
+        feats = []
+
+        # --- Stack Features ---
+        # (Iterate from bottom-most stack feature to top)
+        for i in range(self.n_stack_feats, 0, -1):
+            if len(state.S) >= i:
+                feats.append(state.S[-i].form)
+            else:
+                feats.append("<PAD>")
+
+        # --- Buffer Features ---
+        # (Iterate from first buffer feature to last)
+        for i in range(0, self.n_buffer_feats):
+            if len(state.B) > i:
+                feats.append(state.B[i].form)
+            else:
+                feats.append("<PAD>")
+
+        # --- Stack POS Features ---
+        for i in range(self.n_stack_feats, 0, -1):
+            if len(state.S) >= i:
+                feats.append(state.S[-i].upos)
+            else:
+                feats.append("<PAD>")
+
+        # --- Buffer POS Features ---
+        for i in range(0, self.n_buffer_feats):
+            if len(state.B) > i:
+                feats.append(state.B[i].upos)
+            else:
+                feats.append("<PAD>")
+
+        return feats
+
 
 if __name__ == "__main__":
 

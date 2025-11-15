@@ -120,6 +120,7 @@ class Sample(object):
 
         feats = []
 
+        # Order: stack[-1], stack[-2], buffer[0], buffer[1]
         for i in range(nstack_feats, 0, -1):
             if len(self.state.S) >= i:
                 feats.append(self.state.S[-i].form)
@@ -338,6 +339,23 @@ class ArcEager:
             and self.has_head(state.S[-1], state.A)
         )
 
+    def SHIFT_is_valid(self, state: State) -> bool:
+        """
+        Determines if a SHIFT transition is valid for the current parsing state.
+
+        A SHIFT transition is valid when there are tokens remaining in the buffer to process.
+
+        SHIFT is valid if:
+        - buffer is not empty
+
+        Parameters:
+            state (State): The current state of the parser, including the stack and buffer.
+
+        Returns:
+            bool: True if a SHIFT transition is valid in the current state, False otherwise.
+        """
+        return len(state.B) > 0
+
     def has_head(self, token: Token, arcs: set) -> bool:
         """
         Checks if a given token already has a head in the set of arcs.
@@ -384,14 +402,14 @@ class ArcEager:
                 # Add current state 'state' (the input) and the transition taken (the desired output) to the list of samples
                 # Update the state by applying the LA transition using the function apply_transition
 
-                dependency = state.S[-1].dep
+                dependency = state.S[-1].deprel
                 transition = Transition(self.LA, dependency)
                 samples.append(Sample(state, transition))
                 self.apply_transition(state, transition)
             elif self.RA_is_valid(state) and self.RA_is_correct(state):
                 # Add current state 'state' (the input) and the transition taken (the desired output) to the list of samples
                 # Update the state by applying the RA transition using the function apply_transition
-                dependency = state.B[0].dep
+                dependency = state.B[0].deprel
                 transition = Transition(self.RA, dependency)
                 samples.append(Sample(state, transition))
                 self.apply_transition(state, transition)
@@ -402,13 +420,15 @@ class ArcEager:
                 transition = Transition(self.REDUCE)
                 samples.append(Sample(state, transition))
                 self.apply_transition(state, transition)
-            else:
-                # If no other transiton can be applied, it's a SHIFT transition
+            elif self.SHIFT_is_valid(state):
+                # If no other transition can be applied, it's a SHIFT transition
                 transition = Transition(self.SHIFT)
                 # Add current state 'state' (the input) and the transition taken (the desired output) to the list of samples
                 samples.append(Sample(state, transition))
                 # Update the state by applying the SHIFT transition using the function apply_transition
                 self.apply_transition(state, transition)
+            else:
+                raise ValueError(f"No valid transition available for current state: {state}")
 
         # When the oracle ends, the generated arcs must
         # match exactly the gold arcs, otherwise the obtained sequence of transitions is not correct
@@ -463,16 +483,18 @@ class ArcEager:
             state.S.append(state.B.pop(0))
             
 
-        elif t == self.REDUCE and self.has_head(s, state.A):
+        elif t == self.REDUCE and self.REDUCE_is_valid(state):
             # REDUCE transition logic: to be implemented
             # Remove from state the word from the top of the stack
             state.S.pop()
 
+        elif t == self.SHIFT and self.SHIFT_is_valid(state):
+            # SHIFT transition logic: to be implemented
+            # Move the first item from the buffer to the stack
+            state.S.append(state.B.pop(0))
+
         else:
-            # SHIFT transition logic: Already implemented! Use it as a basis to implement the others
-            # This involves moving the top of the buffer to the stack
-            state.S.append(b)
-            del state.B[:1]
+            raise ValueError(f"Invalid transition {t} for the current state.")
 
     def gold_arcs(self, sent: list["Token"]) -> set:
         """
@@ -496,7 +518,7 @@ class ArcEager:
         """
         gold_arcs = set([])
         for token in sent[1:]:
-            gold_arcs.add((token.head, token.dep, token.id))
+            gold_arcs.add((token.head, token.deprel, token.id))
 
         return gold_arcs
 
