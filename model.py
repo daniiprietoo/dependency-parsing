@@ -118,7 +118,7 @@ class ParserMLP:
                 monitor="val_loss", factor=0.5, patience=3, min_lr=1e-4
             ),
         ]
-
+        print("training sample 0 features:", X_train[0])
         self.model.fit(
             X_train,
             y_train,
@@ -390,7 +390,7 @@ class ParserMLP:
             self.word_vectorizer.vocabulary_size(), self.word_emb_dim, name="word_emb"
         )(word_features)
 
-        pos_emb = layers.Embedding(len(self.pos2id), 20, name="pos_emb")(pos_features)
+        pos_emb = layers.Embedding(len(self.pos2id), 10, name="pos_emb")(pos_features)
 
         word_flat = layers.Flatten()(word_emb)
         pos_flat = layers.Flatten()(pos_emb)

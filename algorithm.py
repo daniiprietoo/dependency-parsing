@@ -120,7 +120,7 @@ class Sample(object):
 
         feats = []
 
-        # Order: stack[-1], stack[-2], buffer[0], buffer[1]
+        # Order: stack[-2], stack[-1], buffer[0], buffer[1]
         for i in range(nstack_feats, 0, -1):
             if len(self.state.S) >= i:
                 feats.append(self.state.S[-i].form)

@@ -1,4 +1,3 @@
-# main.py (Refactored)
 from conllu_reader import ConlluReader
 from algorithm import ArcEager
 from model import ParserMLP
@@ -11,8 +10,8 @@ def main():
     HIDDEN_DIM = 256
     EPOCHS = 20
     BATCH_SIZE = 256
-    N_STACK_FEATS = 5
-    N_BUFFER_FEATS = 5
+    N_STACK_FEATS = 3
+    N_BUFFER_FEATS = 2
     # 2. Load Data
     print("Loading data...")
     reader = ConlluReader()
@@ -33,7 +32,7 @@ def main():
     print(f"Total training trees after cleaning: {len(train_trees)}")
     print(f"Total dev trees after cleaning: {len(dev_trees)}")
 
-    # 4. Training Samples (Oracle)
+    # 4. Oracle
     print("Generating training samples with oracle...")
     arc_eager = ArcEager()
     train_samples = [
